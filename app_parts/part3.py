@@ -18,16 +18,44 @@ def home():
     return render_template('home.html', products=products, combos=combos, promotions=promotions, favorites=favorites)
 
 
+def valid_cpf(value):
+    digits = re.sub(r'\D', '', value or '')
+    if len(digits) != 11 or len(set(digits)) == 1:
+        return False
+    for size in (9, 10):
+        total = sum(int(digits[i]) * (size + 1 - i) for i in range(size))
+        check = (total * 10 % 11) % 10
+        if check != int(digits[size]):
+            return False
+    return True
+
+
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     referral_prefill = request.args.get('ref', '').strip().upper()
     if request.method == 'POST':
-        name = request.form['name'].strip(); phone = request.form['phone'].strip(); email = request.form.get('email', '').strip(); password = request.form['password']; ref_code = request.form.get('referral_code', '').strip().upper()
+        name = request.form['name'].strip()
+        phone = request.form['phone'].strip()
+        email = request.form.get('email', '').strip()
+        password = request.form['password']
+        ref_code = request.form.get('referral_code', '').strip().upper()
+        cpf = re.sub(r'\D', '', request.form.get('cpf', ''))
+        postal_code = re.sub(r'\D', '', request.form.get('postal_code', ''))
+        street = request.form.get('street', '').strip()
+        number = request.form.get('number', '').strip()
+        complement = request.form.get('complement', '').strip()
+        neighborhood = request.form.get('neighborhood', '').strip()
+        city = request.form.get('city', '').strip()
+        state = request.form.get('state', '').strip().upper()
+        if not valid_cpf(cpf):
+            flash('Informe um CPF válido.', 'danger'); return redirect(url_for('register', ref=ref_code))
+        if len(postal_code) != 8 or not all([street, number, neighborhood, city]) or len(state) != 2:
+            flash('Preencha o endereço completo: CEP, rua, número, bairro, cidade e estado.', 'danger'); return redirect(url_for('register', ref=ref_code))
         if len(password) < 4:
             flash('A senha precisa ter pelo menos 4 caracteres.', 'danger'); return redirect(url_for('register', ref=ref_code))
         con = db()
         try:
-            cur = con.execute('INSERT INTO customers(name,phone,email,password_hash,referred_by_code,created_at) VALUES(?,?,?,?,?,?)', (name, phone, email, generate_password_hash(password), ref_code, now_iso()))
+            cur = con.execute('INSERT INTO customers(name,phone,email,password_hash,referred_by_code,created_at,cpf,postal_code,street,number,complement,neighborhood,city,state) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (name, phone, email, generate_password_hash(password), ref_code, now_iso(), cpf, postal_code, street, number, complement, neighborhood, city, state))
             cid = cur.lastrowid; own_code = f'BRAHMA{cid:05d}'; con.execute('UPDATE customers SET referral_code=? WHERE id=?', (own_code, cid))
             if ref_code:
                 referrer = con.execute('SELECT id FROM customers WHERE referral_code=? AND id<>?', (ref_code, cid)).fetchone()
@@ -35,7 +63,7 @@ def register():
                     con.execute('INSERT OR IGNORE INTO referrals(referrer_customer_id,referred_customer_id,code,created_at) VALUES(?,?,?,?)', (referrer['id'], cid, ref_code, now_iso()))
             con.commit(); session['customer_id'] = cid; session['customer_name'] = name; flash('Cadastro realizado!', 'success'); return redirect(url_for('home'))
         except sqlite3.IntegrityError:
-            flash('Esse telefone já está cadastrado.', 'danger')
+            flash('Esse telefone ou CPF já está cadastrado.', 'danger')
         finally:
             con.close()
     return render_template('register.html', referral_prefill=referral_prefill)
