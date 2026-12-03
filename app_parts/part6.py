@@ -114,6 +114,31 @@ def admin_reviews():
     con = db(); reviews = con.execute('''SELECT r.*,c.name customer_name FROM reviews r JOIN customers c ON c.id=r.customer_id ORDER BY r.id DESC''').fetchall(); con.close(); return render_template('admin_reviews.html', reviews=reviews)
 
 
+@app.route('/admin/password', methods=['GET', 'POST'])
+@admin_required
+def admin_password():
+    if request.method == 'POST':
+        current_password = request.form.get('current_password', '')
+        new_password = request.form.get('new_password', '')
+        confirm_password = request.form.get('confirm_password', '')
+        saved_hash = setting('admin_password_hash', '')
+        current_valid = check_password_hash(saved_hash, current_password) if saved_hash else current_password == ADMIN_PASSWORD
+        if not current_valid:
+            flash('A senha atual está incorreta.', 'danger')
+        elif len(new_password) < 8:
+            flash('A nova senha precisa ter pelo menos 8 caracteres.', 'danger')
+        elif new_password != confirm_password:
+            flash('A confirmação da nova senha não confere.', 'danger')
+        else:
+            con = db()
+            con.execute('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', ('admin_password_hash', generate_password_hash(new_password)))
+            con.commit()
+            con.close()
+            flash('Senha do administrador alterada com sucesso.', 'success')
+            return redirect(url_for('admin_password'))
+    return render_template('admin_password.html')
+
+
 @app.route('/admin/settings', methods=['GET', 'POST'])
 @admin_required
 def admin_settings():
