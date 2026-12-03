@@ -47,6 +47,13 @@ def register():
         neighborhood = request.form.get('neighborhood', '').strip()
         city = request.form.get('city', '').strip()
         state = request.form.get('state', '').strip().upper()
+        birth_date = request.form.get('birth_date', '').strip()
+        try:
+            parsed_birth_date = datetime.strptime(birth_date, '%Y-%m-%d').date()
+            if parsed_birth_date >= datetime.now().date():
+                raise ValueError
+        except ValueError:
+            flash('Informe uma data de nascimento válida.', 'danger'); return redirect(url_for('register', ref=ref_code))
         if not valid_cpf(cpf):
             flash('Informe um CPF válido.', 'danger'); return redirect(url_for('register', ref=ref_code))
         if len(postal_code) != 8 or not all([street, number, neighborhood, city]) or len(state) != 2:
@@ -55,7 +62,7 @@ def register():
             flash('A senha precisa ter pelo menos 4 caracteres.', 'danger'); return redirect(url_for('register', ref=ref_code))
         con = db()
         try:
-            cur = con.execute('INSERT INTO customers(name,phone,email,password_hash,referred_by_code,created_at,cpf,postal_code,street,number,complement,neighborhood,city,state) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (name, phone, email, generate_password_hash(password), ref_code, now_iso(), cpf, postal_code, street, number, complement, neighborhood, city, state))
+            cur = con.execute('INSERT INTO customers(name,phone,email,password_hash,referred_by_code,created_at,cpf,postal_code,street,number,complement,neighborhood,city,state,birth_date) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (name, phone, email, generate_password_hash(password), ref_code, now_iso(), cpf, postal_code, street, number, complement, neighborhood, city, state, birth_date))
             cid = cur.lastrowid; own_code = f'BRAHMA{cid:05d}'; con.execute('UPDATE customers SET referral_code=? WHERE id=?', (own_code, cid))
             if ref_code:
                 referrer = con.execute('SELECT id FROM customers WHERE referral_code=? AND id<>?', (ref_code, cid)).fetchone()
