@@ -1,7 +1,7 @@
 @app.route('/admin/order/<int:oid>', methods=['GET', 'POST'])
 @admin_required
 def admin_order(oid):
-    con = db(); o = con.execute('''SELECT o.*,c.name customer_name,c.phone customer_phone,c.points customer_points FROM orders o JOIN customers c ON c.id=o.customer_id WHERE o.id=?''', (oid,)).fetchone()
+    con = db(); o = con.execute('''SELECT o.*,c.name customer_name,c.phone customer_phone,c.cpf customer_cpf,c.postal_code customer_postal_code,c.street customer_street,c.number customer_number,c.complement customer_complement,c.neighborhood customer_neighborhood,c.city customer_city,c.state customer_state,c.points customer_points FROM orders o JOIN customers c ON c.id=o.customer_id WHERE o.id=?''', (oid,)).fetchone()
     if not o: con.close(); return redirect(url_for('admin_dashboard'))
     items = con.execute('SELECT * FROM order_items WHERE order_id=?', (oid,)).fetchall(); reservation = con.execute('''SELECT r.*,c.name chopper_name FROM chopper_reservations r JOIN choppers c ON c.id=r.chopper_id WHERE r.order_id=? LIMIT 1''', (oid,)).fetchone()
     if request.method == 'POST':
