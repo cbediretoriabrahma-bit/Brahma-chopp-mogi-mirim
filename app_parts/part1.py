@@ -165,6 +165,7 @@ def init_db():
     ensure_column(con, 'customers', 'neighborhood', "TEXT DEFAULT ''")
     ensure_column(con, 'customers', 'city', "TEXT DEFAULT ''")
     ensure_column(con, 'customers', 'state', "TEXT DEFAULT ''")
+    ensure_column(con, 'customers', 'birth_date', "TEXT DEFAULT ''")
     con.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_cpf_unique ON customers(cpf) WHERE cpf<>''")
     ensure_column(con, 'orders', 'fulfillment_type', "TEXT DEFAULT 'Entrega'")
     ensure_column(con, 'orders', 'delivery_date', "TEXT DEFAULT ''")
