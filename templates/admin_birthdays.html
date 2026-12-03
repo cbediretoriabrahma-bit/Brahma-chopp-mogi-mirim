@@ -1,0 +1,24 @@
+{% extends 'admin_base.html' %}
+{% block admincontent %}
+<main class="wrap">
+  <h1>Aniversariantes</h1>
+  <form class="form" method="get">
+    <label>Mês</label>
+    <select name="month">
+      {% for i in range(1, 13) %}<option value="{{i}}" {% if month == i %}selected{% endif %}>{{months[i-1]}}</option>{% endfor %}
+    </select>
+    <button class="btn" type="submit">Buscar</button>
+  </form>
+  <h2>{{months[month-1]}}</h2>
+  {% if customers %}
+  <div class="table-wrap"><table class="table">
+    <tr><th>Dia</th><th>Cliente</th><th>Telefone/WhatsApp</th><th>E-mail</th></tr>
+    {% for c in customers %}
+    <tr><td>{{c.birth_date[8:10]}}</td><td><a href="/admin/customer/{{c.id}}">{{c.name}}</a></td><td>{{c.phone}}</td><td>{{c.email or '-'}}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+  <p>Nenhum cliente com aniversário cadastrado neste mês.</p>
+  {% endif %}
+</main>
+{% endblock %}

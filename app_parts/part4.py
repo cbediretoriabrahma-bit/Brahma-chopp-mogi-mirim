@@ -3,6 +3,16 @@
 def checkout():
     items, subtotal = cart_data()
     if not items: return redirect(url_for('home'))
+    con = db()
+    customer = con.execute('SELECT postal_code,street,number,complement,neighborhood,city,state FROM customers WHERE id=?', (session['customer_id'],)).fetchone()
+    con.close()
+    customer_address_parts = []
+    if customer:
+        street_line = ', '.join(x for x in (customer['street'], customer['number']) if x)
+        if customer['complement']: street_line += f" - {customer['complement']}" if street_line else customer['complement']
+        city_state = ', '.join(x for x in (customer['city'], customer['state']) if x)
+        customer_address_parts = [street_line, customer['neighborhood'], city_state, f"CEP {customer['postal_code']}" if customer['postal_code'] else '']
+    customer_address = ', '.join(x for x in customer_address_parts if x)
     methods = [x.strip() for x in setting('payment_methods', 'Pix').split(',') if x.strip()]
     install_fee = setting_float('installation_fee', 0); delivery_fee = setting_float('delivery_fee', 0); slots = [x.strip() for x in setting('delivery_slots', '').split('|') if x.strip()]; event_context = session.get('event_context', {})
     if request.method == 'POST':
@@ -27,7 +37,7 @@ def checkout():
             table = 'products' if i['kind'] == 'product' else 'combos'; con.execute(f'UPDATE {table} SET stock=CASE WHEN stock<0 THEN stock ELSE stock-? END WHERE id=?', (i['qty'], i['id']))
         if selected_chopper: con.execute('''INSERT INTO chopper_reservations(chopper_id,order_id,customer_id,event_date,status,created_at) VALUES(?,?,?,?,?,?)''', (selected_chopper['id'], oid, session['customer_id'], event_date, 'Reservada', now_iso()))
         notify(con, session['customer_id'], f'Pedido #{oid} recebido. Acompanhe o status pela sua conta.'); con.commit(); con.close(); session['cart'] = {}; session.pop('event_context', None); flash(f'Pedido #{oid} criado. Os pontos serão liberados após a confirmação do pagamento.', 'success'); return redirect(url_for('account'))
-    return render_template('checkout.html', items=items, subtotal=subtotal, methods=methods, installation_fee=install_fee, delivery_fee=delivery_fee, pix_key=setting('pix_key'), slots=slots, points_estimate=points_for_value(subtotal), event_context=event_context)
+    return render_template('checkout.html', items=items, subtotal=subtotal, methods=methods, installation_fee=install_fee, delivery_fee=delivery_fee, pix_key=setting('pix_key'), slots=slots, points_estimate=points_for_value(subtotal), event_context=event_context, customer_address=customer_address)
 
 
 @app.post('/order/<int:oid>/reorder')

@@ -1,7 +1,7 @@
 @app.route('/admin/order/<int:oid>', methods=['GET', 'POST'])
 @admin_required
 def admin_order(oid):
-    con = db(); o = con.execute('''SELECT o.*,c.name customer_name,c.phone customer_phone,c.points customer_points FROM orders o JOIN customers c ON c.id=o.customer_id WHERE o.id=?''', (oid,)).fetchone()
+    con = db(); o = con.execute('''SELECT o.*,c.name customer_name,c.phone customer_phone,c.cpf customer_cpf,c.postal_code customer_postal_code,c.street customer_street,c.number customer_number,c.complement customer_complement,c.neighborhood customer_neighborhood,c.city customer_city,c.state customer_state,c.points customer_points FROM orders o JOIN customers c ON c.id=o.customer_id WHERE o.id=?''', (oid,)).fetchone()
     if not o: con.close(); return redirect(url_for('admin_dashboard'))
     items = con.execute('SELECT * FROM order_items WHERE order_id=?', (oid,)).fetchall(); reservation = con.execute('''SELECT r.*,c.name chopper_name FROM chopper_reservations r JOIN choppers c ON c.id=r.chopper_id WHERE r.order_id=? LIMIT 1''', (oid,)).fetchone()
     if request.method == 'POST':
@@ -137,6 +137,21 @@ def admin_password():
             flash('Senha do administrador alterada com sucesso.', 'success')
             return redirect(url_for('admin_password'))
     return render_template('admin_password.html')
+
+
+@app.route('/admin/birthdays')
+@admin_required
+def admin_birthdays():
+    try:
+        month = int(request.args.get('month', datetime.now().month))
+        if month < 1 or month > 12: raise ValueError
+    except (TypeError, ValueError):
+        month = datetime.now().month
+    months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+    con = db()
+    customers = con.execute("SELECT id,name,phone,email,birth_date FROM customers WHERE COALESCE(birth_date,'')<>'' AND substr(birth_date,6,2)=? ORDER BY substr(birth_date,9,2),name", (f'{month:02d}',)).fetchall()
+    con.close()
+    return render_template('admin_birthdays.html', customers=customers, month=month, months=months)
 
 
 @app.route('/admin/settings', methods=['GET', 'POST'])
