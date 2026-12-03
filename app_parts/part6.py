@@ -139,6 +139,21 @@ def admin_password():
     return render_template('admin_password.html')
 
 
+@app.route('/admin/birthdays')
+@admin_required
+def admin_birthdays():
+    try:
+        month = int(request.args.get('month', datetime.now().month))
+        if month < 1 or month > 12: raise ValueError
+    except (TypeError, ValueError):
+        month = datetime.now().month
+    months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+    con = db()
+    customers = con.execute("SELECT id,name,phone,email,birth_date FROM customers WHERE COALESCE(birth_date,'')<>'' AND substr(birth_date,6,2)=? ORDER BY substr(birth_date,9,2),name", (f'{month:02d}',)).fetchall()
+    con.close()
+    return render_template('admin_birthdays.html', customers=customers, month=month, months=months)
+
+
 @app.route('/admin/settings', methods=['GET', 'POST'])
 @admin_required
 def admin_settings():
