@@ -2,7 +2,10 @@
 def admin_login():
     if session.get('admin'): return redirect(url_for('admin_dashboard'))
     if request.method == 'POST':
-        if request.form['password'] == ADMIN_PASSWORD: session['admin'] = True; return redirect(url_for('admin_dashboard'))
+        saved_hash = setting('admin_password_hash', '')
+        password = request.form['password']
+        valid_password = check_password_hash(saved_hash, password) if saved_hash else password == ADMIN_PASSWORD
+        if valid_password: session['admin'] = True; return redirect(url_for('admin_dashboard'))
         flash('Senha administrativa incorreta.', 'danger')
     return render_template('admin_login.html')
 
