@@ -10,7 +10,8 @@ def init_db():
         stock INTEGER NOT NULL DEFAULT 0,
         image TEXT DEFAULT '',
         active INTEGER NOT NULL DEFAULT 1,
-        created_at TEXT NOT NULL
+        created_at TEXT NOT NULL,
+        display_order INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS customers (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -155,6 +156,7 @@ def init_db():
     ''')
 
     # Migrações seguras: preservam o banco e os dados existentes.
+    ensure_column(con, 'products', 'display_order', 'INTEGER NOT NULL DEFAULT 0')
     ensure_column(con, 'customers', 'referral_code', "TEXT DEFAULT ''")
     ensure_column(con, 'customers', 'referred_by_code', "TEXT DEFAULT ''")
     ensure_column(con, 'customers', 'cpf', "TEXT DEFAULT ''")
@@ -201,6 +203,13 @@ def init_db():
     }
     for k, v in defaults.items():
         con.execute('INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)', (k, v))
+
+    ordered_migration = con.execute("SELECT value FROM settings WHERE key='migration_product_display_order_v1'").fetchone()
+    if not ordered_migration:
+        existing_products = con.execute('SELECT id FROM products ORDER BY id DESC').fetchall()
+        for position, product in enumerate(existing_products, start=1):
+            con.execute('UPDATE products SET display_order=? WHERE id=?', (position, product['id']))
+        con.execute("INSERT INTO settings(key,value) VALUES('migration_product_display_order_v1','1')")
 
     customers = con.execute("SELECT id FROM customers WHERE COALESCE(referral_code,'')='' ").fetchall()
     for c in customers:

@@ -14,8 +14,8 @@
   <meta property="og:image:alt" content="Capa do aplicativo Chopp Brahma Mogi Mirim">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="/manifest.json">
-  <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}?v=4">
-  <link rel="stylesheet" href="{{ url_for('static',filename='enhanced.css') }}?v=4">
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}?v=5">
+  <link rel="stylesheet" href="{{ url_for('static',filename='enhanced.css') }}?v=5">
   <style>
     .mini-brand{display:flex;align-items:center;gap:10px}
     .header-brand-logo{display:block;width:118px;max-height:46px;object-fit:contain;flex:0 0 auto}
@@ -30,5 +30,5 @@
   {% block content %}{% endblock %}
   <a class="floating-whatsapp" href="https://wa.me/{{ whatsapp_number }}?text=Olá%2C%20estou%20no%20aplicativo%20Brahma%20Chopp%20Mogi%20Mirim" target="_blank" rel="noopener" aria-label="Falar no WhatsApp">💬</a>
   <footer class="footer"><div class="footer-inner"><b>{{ store_name }}</b><span>{{ address }}</span><span>Telefone {{ phone }} • WhatsApp {{ whatsapp }}</span><a class="admin-access" href="/admin">Acesso administrativo</a></div></footer>
-  <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/service-worker.js?v=4')}</script>{% block scripts %}{% endblock %}
+  <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/service-worker.js?v=5')}</script>{% block scripts %}{% endblock %}
 </body></html>

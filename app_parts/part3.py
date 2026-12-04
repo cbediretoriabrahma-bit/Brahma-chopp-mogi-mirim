@@ -6,7 +6,7 @@ def globals_ctx():
 @app.route('/')
 def home():
     con = db()
-    products_raw = con.execute('SELECT * FROM products WHERE active=1 ORDER BY id DESC').fetchall()
+    products_raw = con.execute('SELECT * FROM products WHERE active=1 ORDER BY display_order, id DESC').fetchall()
     products = [product_view(con, p) for p in products_raw]
     combos = con.execute('SELECT * FROM combos WHERE active=1 AND stock<>0 ORDER BY id DESC').fetchall()
     now = datetime.now().strftime('%Y-%m-%dT%H:%M')
@@ -15,7 +15,7 @@ def home():
     if session.get('customer_id'):
         favorites = {r['product_id'] for r in con.execute('SELECT product_id FROM favorites WHERE customer_id=?', (session['customer_id'],)).fetchall()}
     con.close()
-    return render_template('home.html', products=products, combos=combos, promotions=promotions, favorites=favorites)
+    return render_template('home.html', products=products, combos=combos, promotions=promotions, favorites=favorites, points_reais_per_point=setting_float('points_reais_per_point', 10.0))
 
 
 def valid_cpf(value):
@@ -93,12 +93,16 @@ def logout():
 
 @app.post('/cart/add/<int:pid>')
 def cart_add(pid):
-    cart = session.get('cart', {}); old_qty = cart.pop(str(pid), 0); key = f'p:{pid}'; cart[key] = int(cart.get(key, 0)) + int(old_qty) + 1; session['cart'] = cart; flash('Produto adicionado ao carrinho.', 'success'); return redirect(request.referrer or url_for('home'))
+    try: quantity = max(1, int(request.form.get('qty', 1)))
+    except (TypeError, ValueError): quantity = 1
+    cart = session.get('cart', {}); old_qty = cart.pop(str(pid), 0); key = f'p:{pid}'; cart[key] = int(cart.get(key, 0)) + int(old_qty) + quantity; session['cart'] = cart; flash(f'{quantity} unidade(s) adicionada(s) ao carrinho.', 'success'); return redirect(request.referrer or url_for('home'))
 
 
 @app.post('/cart/add-combo/<int:cid>')
 def cart_add_combo(cid):
-    cart = session.get('cart', {}); key = f'c:{cid}'; cart[key] = int(cart.get(key, 0)) + 1; session['cart'] = cart; flash('Combo adicionado ao carrinho.', 'success'); return redirect(request.referrer or url_for('home'))
+    try: quantity = max(1, int(request.form.get('qty', 1)))
+    except (TypeError, ValueError): quantity = 1
+    cart = session.get('cart', {}); key = f'c:{cid}'; cart[key] = int(cart.get(key, 0)) + quantity; session['cart'] = cart; flash(f'{quantity} unidade(s) do combo adicionada(s) ao carrinho.', 'success'); return redirect(request.referrer or url_for('home'))
 
 
 @app.route('/cart', methods=['GET', 'POST'])

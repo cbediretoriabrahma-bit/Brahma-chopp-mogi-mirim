@@ -41,7 +41,7 @@ def admin_dashboard():
 @app.route('/admin/products')
 @admin_required
 def admin_products():
-    con = db(); products = con.execute('SELECT * FROM products ORDER BY id DESC').fetchall(); con.close(); return render_template('admin_products.html', products=products)
+    con = db(); products = con.execute('SELECT * FROM products ORDER BY display_order, id DESC').fetchall(); con.close(); return render_template('admin_products.html', products=products)
 
 
 def save_upload(file):
@@ -55,7 +55,7 @@ def save_upload(file):
 @admin_required
 def admin_product_new():
     if request.method == 'POST':
-        image = save_upload(request.files.get('image')); con = db(); con.execute('INSERT INTO products(name,description,price,stock,image,active,created_at) VALUES(?,?,?,?,?,?,?)', (request.form['name'], request.form.get('description', ''), float(request.form['price'].replace(',', '.')), int(request.form['stock']), image, 1 if request.form.get('active') else 0, now_iso())); con.commit(); con.close(); flash('Produto cadastrado.', 'success'); return redirect(url_for('admin_products'))
+        image = save_upload(request.files.get('image')); con = db(); display_order = int(request.form.get('display_order') or 0); display_order = display_order if display_order > 0 else con.execute('SELECT COALESCE(MAX(display_order),0)+1 FROM products').fetchone()[0]; con.execute('INSERT INTO products(name,description,price,stock,image,active,created_at,display_order) VALUES(?,?,?,?,?,?,?,?)', (request.form['name'], request.form.get('description', ''), float(request.form['price'].replace(',', '.')), int(request.form['stock']), image, 1 if request.form.get('active') else 0, now_iso(), display_order)); con.commit(); con.close(); flash('Produto cadastrado.', 'success'); return redirect(url_for('admin_products'))
     return render_template('admin_product_form.html', p=None)
 
 
@@ -64,7 +64,7 @@ def admin_product_new():
 def admin_product_edit(pid):
     con = db(); p = con.execute('SELECT * FROM products WHERE id=?', (pid,)).fetchone()
     if request.method == 'POST':
-        image = p['image']; new = save_upload(request.files.get('image')); image = new or image; con.execute('UPDATE products SET name=?,description=?,price=?,stock=?,image=?,active=? WHERE id=?', (request.form['name'], request.form.get('description', ''), float(request.form['price'].replace(',', '.')), int(request.form['stock']), image, 1 if request.form.get('active') else 0, pid)); con.commit(); con.close(); flash('Produto atualizado.', 'success'); return redirect(url_for('admin_products'))
+        image = p['image']; new = save_upload(request.files.get('image')); image = new or image; display_order = int(request.form.get('display_order') or p['display_order']); con.execute('UPDATE products SET name=?,description=?,price=?,stock=?,image=?,active=?,display_order=? WHERE id=?', (request.form['name'], request.form.get('description', ''), float(request.form['price'].replace(',', '.')), int(request.form['stock']), image, 1 if request.form.get('active') else 0, display_order, pid)); con.commit(); con.close(); flash('Produto atualizado.', 'success'); return redirect(url_for('admin_products'))
     con.close(); return render_template('admin_product_form.html', p=p)
 
 
