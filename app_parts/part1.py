@@ -171,6 +171,8 @@ def init_db():
     ensure_column(con, 'orders', 'delivery_date', "TEXT DEFAULT ''")
     ensure_column(con, 'orders', 'delivery_slot', "TEXT DEFAULT ''")
     ensure_column(con, 'orders', 'delivery_address', "TEXT DEFAULT ''")
+    ensure_column(con, 'orders', 'delivery_fee', 'REAL NOT NULL DEFAULT 0')
+    ensure_column(con, 'orders', 'kit_gas_fee', 'REAL NOT NULL DEFAULT 0')
     ensure_column(con, 'orders', 'event_date', "TEXT DEFAULT ''")
     ensure_column(con, 'orders', 'event_time', "TEXT DEFAULT ''")
     ensure_column(con, 'orders', 'needs_chopper', 'INTEGER NOT NULL DEFAULT 0')
@@ -185,6 +187,7 @@ def init_db():
     defaults = {
         'installation_fee': '59.00',
         'delivery_fee': '0.00',
+        'kit_gas_fee': '89.00',
         'pix_key': '19 97401-9632',
         'payment_methods': 'Pix,Cartão de crédito,Cartão de débito,Dinheiro',
         'whatsapp': '5519974019632',

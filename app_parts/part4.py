@@ -14,9 +14,9 @@ def checkout():
         customer_address_parts = [street_line, customer['neighborhood'], city_state, f"CEP {customer['postal_code']}" if customer['postal_code'] else '']
     customer_address = ', '.join(x for x in customer_address_parts if x)
     methods = [x.strip() for x in setting('payment_methods', 'Pix').split(',') if x.strip()]
-    install_fee = setting_float('installation_fee', 0); delivery_fee = setting_float('delivery_fee', 0); slots = [x.strip() for x in setting('delivery_slots', '').split('|') if x.strip()]; event_context = session.get('event_context', {})
+    install_fee = setting_float('installation_fee', 0); delivery_fee = setting_float('delivery_fee', 0); kit_gas_fee = setting_float('kit_gas_fee', 89); slots = [x.strip() for x in setting('delivery_slots', '').split('|') if x.strip()]; event_context = session.get('event_context', {})
     if request.method == 'POST':
-        needs_installation = request.form.get('installation') == '1'; fulfillment = request.form.get('fulfillment_type', 'Entrega'); delivery_date = request.form.get('delivery_date', ''); delivery_slot = request.form.get('delivery_slot', ''); delivery_address = request.form.get('delivery_address', '').strip(); event_date = request.form.get('event_date', ''); event_time = request.form.get('event_time', ''); needs_chopper = request.form.get('needs_chopper') == '1'; payment = request.form['payment_method']; notes = request.form.get('notes', '').strip()
+        fulfillment = 'Retirada' if request.form.get('fulfillment_type') == 'Retirada' else 'Entrega'; needs_installation = request.form.get('installation') == '1'; delivery_date = request.form.get('delivery_date', ''); delivery_slot = request.form.get('delivery_slot', ''); delivery_address = request.form.get('delivery_address', '').strip(); event_date = request.form.get('event_date', ''); event_time = request.form.get('event_time', ''); needs_chopper = request.form.get('needs_chopper') == '1'; payment = request.form['payment_method']; notes = request.form.get('notes', '').strip()
         if fulfillment == 'Entrega' and (not delivery_date or not delivery_address): flash('Informe a data e o endereço da entrega.', 'danger'); return redirect(url_for('checkout'))
         if needs_chopper and not event_date: flash('Informe a data do evento para reservar a chopeira.', 'danger'); return redirect(url_for('checkout'))
         con = db(); configured_choppers = con.execute('SELECT COUNT(*) c FROM choppers WHERE active=1').fetchone()['c']; selected_chopper = None
@@ -27,9 +27,9 @@ def checkout():
         for i in items:
             row = con.execute('SELECT stock FROM products WHERE id=?', (i['id'],)).fetchone() if i['kind'] == 'product' else con.execute('SELECT stock FROM combos WHERE id=?', (i['id'],)).fetchone()
             if not row or (row['stock'] >= 0 and row['stock'] < i['qty']): con.close(); flash(f'Estoque insuficiente para {i["name"]}. Ajuste a quantidade.', 'danger'); return redirect(url_for('cart'))
-        fee = install_fee if needs_installation else 0.0; dfee = delivery_fee if fulfillment == 'Entrega' else 0.0; total = subtotal + fee + dfee; chopper_status = 'Não solicitado'
+        fee = install_fee if (needs_installation and fulfillment == 'Entrega') else 0.0; dfee = delivery_fee if fulfillment == 'Entrega' else 0.0; gas_fee = kit_gas_fee if needs_chopper else 0.0; total = subtotal + fee + dfee + gas_fee; chopper_status = 'Não solicitado'
         if needs_chopper: chopper_status = 'Reservada' if selected_chopper else 'A confirmar'
-        cur = con.execute('''INSERT INTO orders(customer_id,subtotal,installation_fee,total,payment_method,notes,created_at,fulfillment_type,delivery_date,delivery_slot,delivery_address,event_date,event_time,needs_chopper,chopper_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''', (session['customer_id'], subtotal, fee + dfee, total, payment, notes, now_iso(), fulfillment, delivery_date, delivery_slot, delivery_address, event_date, event_time, 1 if needs_chopper else 0, chopper_status))
+        cur = con.execute('''INSERT INTO orders(customer_id,subtotal,installation_fee,delivery_fee,kit_gas_fee,total,payment_method,notes,created_at,fulfillment_type,delivery_date,delivery_slot,delivery_address,event_date,event_time,needs_chopper,chopper_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''', (session['customer_id'], subtotal, fee, dfee, gas_fee, total, payment, notes, now_iso(), fulfillment, delivery_date, delivery_slot, delivery_address, event_date, event_time, 1 if needs_chopper else 0, chopper_status))
         oid = cur.lastrowid
         for i in items:
             product_id = i['id'] if i['kind'] == 'product' else None
@@ -37,7 +37,7 @@ def checkout():
             table = 'products' if i['kind'] == 'product' else 'combos'; con.execute(f'UPDATE {table} SET stock=CASE WHEN stock<0 THEN stock ELSE stock-? END WHERE id=?', (i['qty'], i['id']))
         if selected_chopper: con.execute('''INSERT INTO chopper_reservations(chopper_id,order_id,customer_id,event_date,status,created_at) VALUES(?,?,?,?,?,?)''', (selected_chopper['id'], oid, session['customer_id'], event_date, 'Reservada', now_iso()))
         notify(con, session['customer_id'], f'Pedido #{oid} recebido. Acompanhe o status pela sua conta.'); con.commit(); con.close(); session['cart'] = {}; session.pop('event_context', None); flash(f'Pedido #{oid} criado. Os pontos serão liberados após a confirmação do pagamento.', 'success'); return redirect(url_for('account'))
-    return render_template('checkout.html', items=items, subtotal=subtotal, methods=methods, installation_fee=install_fee, delivery_fee=delivery_fee, pix_key=setting('pix_key'), slots=slots, points_estimate=points_for_value(subtotal), event_context=event_context, customer_address=customer_address)
+    return render_template('checkout.html', items=items, subtotal=subtotal, methods=methods, installation_fee=install_fee, delivery_fee=delivery_fee, kit_gas_fee=kit_gas_fee, pix_key=setting('pix_key'), slots=slots, points_estimate=points_for_value(subtotal), event_context=event_context, customer_address=customer_address)
 
 
 @app.post('/order/<int:oid>/reorder')

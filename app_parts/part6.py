@@ -1,3 +1,34 @@
+@app.route('/admin/orders')
+@admin_required
+def admin_orders():
+    search = request.args.get('q', '').strip()
+    fulfillment = request.args.get('fulfillment', '').strip()
+    order_status = request.args.get('order_status', '').strip()
+    payment_status = request.args.get('payment_status', '').strip()
+    where = []
+    params = []
+    if fulfillment in ('Entrega', 'Retirada'):
+        where.append('o.fulfillment_type=?')
+        params.append(fulfillment)
+    if order_status in ('Recebido', 'Em preparação', 'Pronto para retirada', 'Saiu para entrega', 'Entregue', 'Cancelado'):
+        where.append('o.order_status=?')
+        params.append(order_status)
+    if payment_status in ('Pendente', 'Pago', 'Cancelado', 'Estornado'):
+        where.append('o.payment_status=?')
+        params.append(payment_status)
+    if search:
+        like = f'%{search}%'
+        where.append("(CAST(o.id AS TEXT) LIKE ? OR c.name LIKE ? OR c.phone LIKE ?)")
+        params.extend([like, like, like])
+    where_sql = ('WHERE ' + ' AND '.join(where)) if where else ''
+    con = db()
+    orders = con.execute(f'''SELECT o.*, c.name customer_name, c.phone customer_phone
+        FROM orders o JOIN customers c ON c.id=o.customer_id
+        {where_sql} ORDER BY o.id DESC LIMIT 200''', params).fetchall()
+    con.close()
+    return render_template('admin_orders.html', orders=orders, q=search, fulfillment=fulfillment, order_status=order_status, payment_status=payment_status)
+
+
 @app.route('/admin/order/<int:oid>', methods=['GET', 'POST'])
 @admin_required
 def admin_order(oid):
@@ -157,7 +188,7 @@ def admin_birthdays():
 @app.route('/admin/settings', methods=['GET', 'POST'])
 @admin_required
 def admin_settings():
-    keys = ['installation_fee', 'delivery_fee', 'pix_key', 'payment_methods', 'whatsapp', 'points_reais_per_point', 'points_validity_days', 'low_stock_threshold', 'event_liters_per_person', 'referrer_bonus_points', 'referred_bonus_points', 'delivery_slots']
+    keys = ['installation_fee', 'delivery_fee', 'kit_gas_fee', 'pix_key', 'payment_methods', 'whatsapp', 'points_reais_per_point', 'points_validity_days', 'low_stock_threshold', 'event_liters_per_person', 'referrer_bonus_points', 'referred_bonus_points', 'delivery_slots']
     if request.method == 'POST':
         con = db()
         for k in keys: con.execute('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', (k, request.form.get(k, '')))
