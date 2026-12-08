@@ -101,8 +101,9 @@ button,input,textarea,select{font:inherit}
 @media(max-width:720px){
   .header-inner{min-height:58px;align-items:flex-start;padding:9px 0;flex-direction:column;gap:7px}
   .mini-brand{font-size:.96rem}
-  .quick-nav{width:100%;justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px;scrollbar-width:none}.quick-nav::-webkit-scrollbar{display:none}
-  .nav-item{font-size:.78rem;padding:7px 9px;white-space:nowrap}
+  .quick-nav{width:100%;justify-content:space-between;overflow:visible;flex-wrap:nowrap;gap:0;padding-bottom:2px}
+  .nav-item{flex:1 1 0;min-width:0;text-align:center;font-size:clamp(.58rem,2.8vw,.74rem);padding:7px 1px;white-space:nowrap}
+  .cart-badge{min-width:18px;height:18px;margin-left:2px;padding:0 4px;font-size:.68rem}
   .storefront{margin-top:12px}
   .brand-banner{height:145px;border-radius:18px}
   .contact-strip{grid-template-columns:1fr 1fr}
